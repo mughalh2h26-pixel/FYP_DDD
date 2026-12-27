@@ -37,6 +37,8 @@ class LockStepPipeline:
         self.vision = vision or VisionMonitor()
         self.steering = steering or SteeringActivity()
         self.health = StreamHealth()
+        self.sim_frames = 0        # failsafe/simulated (ver != 0x00) frames seen
+        self.batt_pct = None       # last Dot pack % (None = unknown / not wired)
         self.window_s = window_s
         self.window_n = window_n
         self.step_s = step_s
@@ -99,8 +101,18 @@ class LockStepPipeline:
 
     def on_imu_packet(self, buf, now):
         s = self.health.parse(buf, now)
-        if s is not None:
-            self.steering.update(s)
+        if s is None:
+            return
+        self.batt_pct = s.batt_pct          # pack % is real even in failsafe mode
+        if s.ver != 0x00:
+            # Failsafe/simulated frame (no MPU): the Dot streams a constant
+            # {0,0,8192,0,0,0}, which would otherwise look like a perfectly still
+            # wheel and could push the gate toward a false microsleep. Do NOT feed
+            # it to the steering filter -- letting the steering state go stale makes
+            # the gate take its lost-sensor path instead.
+            self.sim_frames += 1
+            return
+        self.steering.update(s)
 
     def on_speed(self, now, kph):
         self._speed = (kph, now)

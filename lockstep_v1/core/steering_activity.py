@@ -45,7 +45,7 @@ from ble_packet import ImuSample
 class SteeringConfig:
     # --- trust in accelerometer angle ---
     g_tol: float = 0.12               # |a| must be within 1 +- g_tol
-    accel_gain: float = 0.02          # complementary pull per sample (tau ~ 2.5 s at 20 Hz)
+    complementary_tau_s: float = 2.5  # time constant of the accel pull (rate-independent)
     max_rate_for_accel: float = 40.0  # deg/s; faster than this, ignore accel angle
     min_plane_g: float = 0.35         # gravity component inside wheel plane must be this big
     # --- bump rejection ---
@@ -369,7 +369,8 @@ class SteeringActivity:
             if self._resync > 0 and abs(err) > 40.0:
                 err = 0.0               # implausible after a 0.4 s hold: do not trust it
             fast = self._resync > 0 and abs(err) > 6.0     # only a real lag is corrected fast; small errors
-            theta += (0.5 if fast else c.accel_gain) * err  # are sensor noise and must not look like movement
+            gain = 1.0 - math.exp(-dt / c.complementary_tau_s)   # rate-independent pull toward gravity
+            theta += (0.5 if fast else gain) * err          # are sensor noise and must not look like movement
         if self._resync > 0:
             self._resync -= 1
         self._theta = theta

@@ -3,7 +3,7 @@
 steering:
   move_deg: 1.5              # smallest wheel movement that counts as a correction  (TUNE ON REAL DRIVES)
   big_deg: 8.0
-  accel_gain: 0.02
+  complementary_tau_s: 2.5   # accel complementary-filter time constant (s), rate-independent
   bump_g: 0.35
   moving_vib_g: 0.010        # vibration level meaning "car is moving" (calibrate)
 vision:

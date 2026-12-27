@@ -1,7 +1,7 @@
 # LockStep Guard — REQUIREMENTS (single source of truth)
 
 **Status:** living document · **Last updated:** 2026-12-27 · **Semester:** FYP-I
-**Canonical project root:** `d:\FYP\project\core\lockstep\`
+**Canonical project root:** `d:\FYP\project\CORE\FYP_DDD\lockstep_v1\`
 **Authoritative spec:** `LockStep_Guard_SRS_and_Design_Document_v2.docx` (v2), copied PDF at
 `C:\Users\mugha\Downloads\LockStep_Guard_SRS_and_Design_Document_v2.pdf`.
 Extracted plain text used while writing this file: `C:\Users\mugha\AppData\Local\Temp\lsg_extract\srs.txt`.
@@ -34,7 +34,7 @@ onboard buzzer, status LED, phone push, cloud/fleet alert** only.
 ## 1. Canonical project layout (the only project you should work in)
 
 ```
-d:\FYP\project\core\lockstep\
+d:\FYP\project\CORE\FYP_DDD\lockstep_v1\
 ├─ REQUIREMENTS.md          ← this file (single source of truth)
 ├─ models\                  frozen model artifacts (the ONNX + scaler + config + net def)
 │   ├─ fatigue_lstm.onnx    pretrained Attention-LSTM (10 feats → 4 classes), 607,396 B
@@ -42,7 +42,7 @@ d:\FYP\project\core\lockstep\
 │   ├─ model_config.yaml    model + feature config used at inference
 │   └─ lstm_model.py        FatigueLSTM / AttentionFatigueLSTM definitions (reference)
 ├─ core\                    the tested deterministic + vision core (runs standalone)
-│   ├─ ble_packet.py        Dot packet parse, CRC8, StreamHealth (20 Hz, 22-byte)
+│   ├─ ble_packet.py        Dot packet parse, CRC8, StreamHealth (60 Hz send / 200 Hz sample, 23-byte incl. batt %)
 │   ├─ ble_receiver.py       Bleak async BLE receiver for the Dot
 │   ├─ steering_activity.py  gyro bias, axis calibration, quiet_s, SRR, SDST, jerk, entropy
 │   ├─ vision_monitor.py     personal EAR baseline, closed_s, PERCLOS, severe_votes, yawns
@@ -53,7 +53,7 @@ d:\FYP\project\core\lockstep\
 │   ├─ pipeline.py           time-based windowing (1.0 s → 30 steps) at any FPS ≥ 4
 │   ├─ test_simulation.py    offline simulation harness
 │   ├─ config_lockstep.yaml  all thresholds in one file (SUR-1)
-│   └─ FIRMWARE_NOTES.md     Dot firmware + BLE packet contract
+│   └─ FIRMWARE_NOTES.md     Dot firmware + BLE packet contract (matches the working Dot)
 ├─ app\                     the v1 AI / additive layer + the app orchestrator
 │   ├─ _core.py              path shim; build_classifier()/build_extractor(); CLI-free
 │   ├─ alert_tiers.py        Tier T0–T4 ladder → AlertPlan (voice/buzzer/LED/phone/fleet)
@@ -89,12 +89,12 @@ d:\FYP\project\core\lockstep\
 
 ```
 # backend (serves the built dashboard at http://localhost:8000)
-cd d:\FYP\project\core\lockstep
+cd d:\FYP\project\CORE\FYP_DDD\lockstep_v1
 pip install -r server\requirements.txt
 uvicorn server.app:app --reload --port 8000
 
 # frontend (dev, http://localhost:5173, proxies /api and /ws to :8000)
-cd d:\FYP\project\core\lockstep\web
+cd d:\FYP\project\CORE\FYP_DDD\lockstep_v1\web
 npm install && npm run dev        # or: npm run build  (outputs web\dist, auto-served by the backend)
 ```
 
@@ -109,7 +109,7 @@ verified, not run verified.
 
 | Area | SRS module | Status | One-line reality |
 |---|---|---|---|
-| Steering telemetry (Dot BLE → steering state) | M1 | `[PARTIAL]` | Parsing/calibration/state logic all written and unit-tested offline; **no real Dot packets yet** (hardware pending). |
+| Steering telemetry (Dot BLE → steering state) | M1 | `[PARTIAL]` | Dot firmware now **runs on hardware** (`LockStep_IMU v3-batt`, adds pack-% battery); parse/calibration/state logic written + unit-tested offline. Host `ble_receiver.py` pairing against the real Dot still to be run. |
 | Vision capture (RGB + NoIR, light switch) | M2 | `[PARTIAL]` | Feature extraction + time-based pipeline done; **camera capture / NoIR / CLAHE switching not coded**. |
 | Feature extraction + LSTM classification | M3 | `[DONE]` | 10 features, frozen ONNX wired through `models\`, parity checker present. |
 | Sanity Gate fusion + degraded modes | M4 | `[DONE]` (vision rules) | Deterministic state machine + fusion invariant ("AI never clears") implemented. |
@@ -128,7 +128,7 @@ Bottom line: **FYP-I vision loop is real** (extract → classify → gate → ti
 
 | ID | Name | SRS phase | Our status | Evidence in repo |
 |---|---|---|---|---|
-| M1 | Steering Telemetry | FYP-II | `[PARTIAL]` | `core\ble_packet.py`, `core\ble_receiver.py`, `core\steering_activity.py` |
+| M1 | Steering Telemetry | FYP-II | `[PARTIAL]` | `core\ble_packet.py`, `core\ble_receiver.py`, `core\steering_activity.py`; Dot firmware works (`v3-batt`, incl. pack-% telemetry — see `core\FIRMWARE_NOTES.md`). |
 | M2 | Vision Capture | FYP-I | `[PARTIAL]` | `core\pipeline.py`, `core\features.py` (capture layer missing) |
 | M3 | Feature Extraction & Classification | FYP-I | `[DONE]` | `core\features.py`, `core\classifier.py`, `models\*` |
 | M4 | Sanity Gate Fusion | FYP-I vision / FYP-II steering | `[DONE]` (vision) | `core\sanity_gate.py`, `app\fusion.py` |
@@ -145,8 +145,8 @@ Legend: status as in §0. "Where" points at the canonical file that owns it.
 
 | FR | Title | Priority / phase | Status | Where / gap |
 |---|---|---|---|---|
-| FR-01 | Pair the Dot over BLE GATT | High, FYP-II | `[PARTIAL]` | `ble_receiver.py` scans/connects & falls back to vision-only; not run on a real Dot. |
-| FR-02 | Receive + checksum steering @20 Hz, stale >1 s | High, FYP-II | `[DONE]` | `ble_packet.py` (CRC8 + `StreamHealth`), `pipeline.SPEED_STALE_S`. |
+| FR-01 | Pair the Dot over BLE GATT | High, FYP-II | `[PARTIAL]` | Dot advertises/notifies on hardware (`LockStep_IMU v3-batt`); `ble_receiver.py` scans/connects & falls back to vision-only. Host pairing against the real Dot not yet run. |
+| FR-02 | Receive + checksum steering @60 Hz, stale >1 s | High, FYP-II | `[DONE]` | `ble_packet.py` (CRC8 + `StreamHealth`), `pipeline.SPEED_STALE_S`; Dot sends 60 Hz (200 Hz sampled), 23-byte frame incl. `batt` %; failsafe `ver=0x01` frames are dropped by `pipeline.on_imu_packet` so the gate sees the lost-sensor path, not a fake still wheel. |
 | FR-03 | Calibrate gyro bias (2 s) + steering axis | High, FYP-II | `[DONE]` | `steering_activity.AxisCalibrator`, `GyroBias`. |
 | FR-04 | Fixed-rule steering state (active/quiet + quiet_s) | High, FYP-II | `[DONE]` | `steering_activity.SteeringActivity`. |
 | FR-05 | Log raw steering + entropy for replay | Medium, FYP-II | `[PARTIAL]` | Design/format in `core\FIRMWARE_NOTES.md`; logger not wired into `orchestrator`. |
@@ -163,7 +163,7 @@ Legend: status as in §0. "Where" points at the canonical file that owns it.
 | FR-16 | Open-eye microsleep (speed + quiet + gaze) | High, FYP-II | `[PARTIAL]` | `sanity_gate` logic + `on_speed`; real GPS speed not in. `[BLOCKED]` on GPS/equipment. |
 | FR-17 | Suppress false alarms (open eyes + active steering) | High, FYP-II | `[PARTIAL]` | `fusion` demotes severe→pre-alert, `Suspicion.tier_for_evidence`; blindspot suppression wired to `turn_intent`. |
 | FR-18 | Pre-alert on yawning / sustained head drop | Medium, FYP-I | `[DONE]` | `vision_monitor.yawns_5min` → gate pre-alert path. |
-| FR-19 | Lost-sensor → degrade + announce; both lost → blue LED | High, FYP-I/FYP-II | `[DONE]` (logic) | `sanity_gate` degraded modes + `voice_alerts.sensors_degraded`; LED is a plan field (hardware pending). |
+| FR-19 | Lost-sensor → degrade + announce; both lost → blue LED | High, FYP-I/FYP-II | `[DONE]` (logic) | `sanity_gate` degraded modes + `voice_alerts.sensors_degraded`; Dot-side, `pipeline.on_imu_packet` drops `ver=0x01` (MPU-missing) frames so steering goes stale → the gate takes its lost-sensor path; LED is a plan field (hardware pending). |
 | FR-20 | Accept speed (sim + GPS); no speed → disable open-eye rule | High, FYP-II | `[PARTIAL]` | `GuardApp.on_speed` + `pipeline.on_speed`; sim injectable, GPS reader not written. |
 | FR-21 | Warn: buzzer + red LED + offline voice | High, FYP-I | `[PARTIAL]` | Voice `[DONE]`; buzzer/LED are `AlertPlan` fields consumed by a no-op `_dispatch`. |
 | FR-22 | Four graded levels | High, FYP-I | `[DONE]` | `alert_tiers.Tier` T0–T4 (mapped to SRS pre-alert/alarm/supervisor/emergency). |
@@ -244,14 +244,14 @@ Legend: status as in §0. "Where" points at the canonical file that owns it.
 | REL-2 | Detection + alerts + evidence work offline | `[PARTIAL]` | Detection/voice offline-capable; evidence `[TODO]`. |
 | REL-3 | One sensor fails → continue + announce after 8 s | `[DONE]` (logic) | `sanity_gate` degraded modes. |
 | REL-4 | No queued alert lost in outage | `[TODO]` | Queue `[TODO]` (FR-29). |
-| REL-5 | Dot reconnects without driver action | `[PARTIAL]` | `ble_receiver` has reconnect intent; unverified. |
+| REL-5 | Dot reconnects without driver action | `[PARTIAL]` | Firmware re-advertises 300 ms after a drop; host `ble_receiver` auto-reconnects. End-to-end unverified. |
 | USE-1 | No button/screen/speech needed to clear | `[DONE]` | Recovery is automatic (BR-03). |
 | USE-2 | No driver-facing display | `[DONE]` | Only sound/light/voice. |
 | USE-3 | Voice short, one message at a time | `[DONE]` | `voice_alerts` queue, `min_gap_s`. |
 | USE-4 | PSSUQ study of 5 drivers | `[TODO]` | FYP-II. |
 | PER-1 | ≥10 FPS laptop / ≥5 FPS Pi 4 | `[PARTIAL]` | Pipeline supports ≥4 FPS; not benchmarked here. |
 | PER-2 | Buzzer/LED within 100 ms of alarm | `[BLOCKED]` | No hardware. |
-| PER-3 | Dot 20 Hz, stale >1 s unused | `[DONE]` | `ble_packet`, `pipeline`. |
+| PER-3 | Dot 60 Hz, stale >1 s unused | `[DONE]` | `ble_packet`, `pipeline`. |
 | PER-4 | Report false alarms/hour + detection delay | `[TODO]` | Needs drive data. |
 | SEC-1 | Video/landmarks never leave the unit | `[PARTIAL]` | Nothing transmits video today (compliant); evidence path must preserve this. |
 | SEC-2 | Cloud traffic unreadable to third parties | `[TODO]` | Dev server is plain HTTP; TLS/encryption FYP-II. |
@@ -272,7 +272,7 @@ Legend: status as in §0. "Where" points at the canonical file that owns it.
 | SI-2 | Attention-LSTM ONNX (1×30×10 → 4) | `[DONE]` | `models\fatigue_lstm.onnx`. |
 | SI-3 | ONNX Runtime (CPU) | `[DONE]` | `classifier.py`. |
 | SI-4 | OpenCV (camera, CLAHE, clip writing) | `[TODO]` | Not used yet. |
-| SI-5 | Bleak (BLE to Dot) | `[PARTIAL]` | `ble_receiver.py`; version pinned in FYP-II. |
+| SI-5 | Bleak (BLE to Dot) | `[PARTIAL]` | `ble_receiver.py`; UUIDs match the working firmware; version pinned in FYP-II. |
 | SI-6 | SQLite (local queue) | `[PARTIAL]` | `server\db.py` stores alerts; not a sync queue. |
 | SI-7 | Paho MQTT | `[TODO]` | Replaced by HTTP+WS in prototype. |
 | SI-8 | FastAPI cloud services | `[DONE]` (prototype) | `server\app.py`. |
@@ -280,13 +280,13 @@ Legend: status as in §0. "Where" points at the canonical file that owns it.
 | SI-10 | Fleet Dashboard (static → React) | `[DONE]` (React already) | `web\` — ahead of the SRS's "static in FYP-I" plan. |
 | SI-11 | Mobile app (React Native) | `[TODO]` | Not started. |
 | HI-1/2 | RGB + NoIR 850 nm cameras | `[BLOCKED]` | Equipment pending. |
-| HI-3/4 | LockStep Dot (ESP32 + MPU6050) | `[BLOCKED]` | Firmware notes ready; device pending. |
-| HI-5 | Dot power (18650/TP4056/MT3608) | `[BLOCKED]` | Equipment pending. |
+| HI-3/4 | LockStep Dot (ESP32 + MPU6050) | `[DONE]` | **Working** — AI-Thinker ESP32-CAM + MPU6050 running `LockStep_IMU v3-batt` (source: `d:\FYP\project\esp\firmware\firmware.ino`). |
+| HI-5 | Dot power (18650/TP4056/MT3608) | `[PARTIAL]` | Power chain still pending, but the Dot now **reads its pack**: ADC1 GPIO32 divider (`ENABLE_BATTERY`) → `batt` % in the packet + `[BATT]` serial log. Set `BATT_DIV_RATIO`/`BATT_V_FULL`/`BATT_V_EMPTY` for the real cell. |
 | HI-6 | GPS receiver (u-blox, NMEA) | `[BLOCKED]` | Not present → FR-16/FR-20 blocked. |
 | HI-7 | Buzzer + red/blue LED | `[BLOCKED]` | Plan fields only. |
 | HI-8 | Speaker | `[PARTIAL]` | Sink injectable; real TTS engine not connected. |
 | HI-9 | 4G LTE modem | `[BLOCKED]` | Equipment pending. |
-| CI-1 | Dot → Guard over BLE GATT notifications | `[PARTIAL]` | `ble_receiver.py`. |
+| CI-1 | Dot → Guard over BLE GATT notifications | `[PARTIAL]` | Dot-side GATT notify works; host `ble_receiver.py` not yet run against it. |
 | CI-2 | Alerts + 30 s heartbeat over encrypted MQTT | `[TODO]` | WS heartbeat not implemented; MQTT `[TODO]`. |
 | UI-1 | Red LED alarm / blue LED unavailable | `[TODO]` | LED is a plan string; no GPIO. |
 | UI-2 | Consistent title/user/nav per screen | `[PARTIAL]` | Title + fixed left nav `[DONE]`; signed-in user `[TODO]` (no auth). |
@@ -364,12 +364,13 @@ Status/Where column of §3–§8, so there is no second list to keep in sync.
 ## 11. Archive / scattered copies — **NOT deleted** (documented only)
 
 Per instruction "do not remove things from our project we will update the documentation instead",
-none of the following were deleted. They are now **outside** the canonical project and are
-**redundant except where noted**:
+none of the following were deleted **by us**. Since this list was written the project was
+consolidated and the canonical root **moved to `d:\FYP\project\CORE\FYP_DDD\lockstep_v1\`** (the
+older scattered copies below were removed by the author). The rows are kept as a historical record:
 
 | Path | What it is | Keep? |
 |---|---|---|
-| `d:\FYP\project\core\lockstep\` | **CANONICAL** | Keep — work only here. |
+| `d:\FYP\project\CORE\FYP_DDD\lockstep_v1\` | **CANONICAL** (moved here from `…\core\lockstep\`) | Keep — work only here. |
 | `d:\FYP\project\core\claude's_plan\` | Original tested core the canonical `core\` was copied from | Redundant once `core\` verified; contains `__pycache__` + a stray `all_features_fixed.csv`. |
 | `d:\FYP\project\core\lockstep_v1\` | v1 design scaffold + tests (source of `app\`), incl. `V1_PROJECT.md` | **Fully redundant now** — all `.py/.yaml` are in `app\`, and `V1_PROJECT.md` was copied to `lockstep\docs\V1_PROJECT.md`. Safe to delete. |
 | `d:\FYP\project\core\capsule-3889228\code\` | Code Ocean capsule (origin of the ONNX + train code) | Redundant; canonical copies live in `models\` and `training\`. |
@@ -439,6 +440,10 @@ deterministic" claim.
 7. Add auth/roles to `server\` (FR-32, BR-10, SEC-3/4) and the offline queue + MQTT publish
    (FR-29/30, CI-2).
 8. Train the BehaviourModel ONNX and run the deterministic-vs-AI ablation (V1_PROJECT.md §5/§6).
+9. Build the Dot's pack divider on **GPIO32** (R_top/R_bot + 100 nF to GND), set `BATT_DIV_RATIO`/
+   `BATT_V_FULL`/`BATT_V_EMPTY` to the real cell, and confirm the reported `batt` % against a
+   multimeter at two charge levels (see `core\FIRMWARE_NOTES.md`). Then surface `batt %` in the
+   dashboard's existing `dot_battery` field (already in `server\db.py` + `web\src\App.jsx`).
 
 ---
 
@@ -448,5 +453,6 @@ deterministic" claim.
 - Defense deck: `D:\FYP\defense_proposal.pptx` / `.pdf`.
 - Project plan: `D:\FYP\LockStep-Guard_Project-Plan.docx`.
 - Model origin: Code Ocean capsule 3889228 by Linxi Shi (CC0 1.0), `…/capsule-3889228/tree/v1`.
-- v1 design rationale: `d:\FYP\project\core\lockstep_v1\V1_PROJECT.md`.
+- v1 design rationale: `d:\FYP\project\CORE\FYP_DDD\lockstep_v1\docs\V1_PROJECT.md`.
+- Dot firmware (working): release sketch `d:\FYP\project\esp\firmware\firmware.ino` (`LockStep_IMU v3-batt`, flash this one; `commands.txt` beside it). Dev copy: `d:\FYP\project\esp\SteeringRelay\v1.ino`.
 - Dashboard style reference: `d:\FYP\project\designs\deepseek_html_20261214_bc7868.html`.

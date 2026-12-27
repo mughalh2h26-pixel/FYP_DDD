@@ -48,7 +48,7 @@ baseline without betting the driver's life on a black box.
             ┌──────────────────────── Guard Module (retrofit, no car wiring) ───────────────────────┐
             │                                                                                       │
  [Wheel Dot]│  Raspberry Pi 4 (1 GB, CPU-only)  ── FAST PATH ──────────────┐     4G modem + GPS (NMEA)  │
- ESP32+MPU ──BLE(20 Hz,22B)──►  MediaPipe FaceMesh → 10 feats → ONNX LSTM  │     ── speed + heading   │
+ ESP32+MPU ──BLE(60 Hz,22B)──►  MediaPipe FaceMesh → 10 feats → ONNX LSTM  │     ── speed + heading   │
  6050       │                   VisionMonitor / DistractionMonitor         │                          │
  [USB cam] ────USB──────────►   SanityGate (tier ladder)                   │                          │
  [Mic+spk] ──audio I/O─────►    VoiceController (STT challenge / TTS)      │                          │
