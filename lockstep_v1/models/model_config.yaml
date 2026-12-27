@@ -1,0 +1,58 @@
+
+camera:
+  device_id: 0
+  width: 640
+  height: 480
+  fps: 30
+
+mediapipe:
+  max_num_faces: 1
+  refine_landmarks: true
+  min_detection_confidence: 0.5
+  min_tracking_confidence: 0.5
+
+features:
+  ear_threshold: 0.25
+  ear_consec_frames: 3
+  mar_threshold: 0.6
+  mar_consec_frames: 15
+  perclos_window: 60
+  perclos_threshold: 0.35
+  pitch_threshold: 15.0
+  yaw_threshold: 30.0
+  roll_threshold: 20.0
+
+sequence:
+  window_size: 30
+  step_size: 15
+  feature_dim: 10          
+model:
+  input_size: 10           
+  hidden_size: 64
+  num_layers: 2
+  num_classes: 4          
+  dropout: 0.6
+  bidirectional: true
+
+training:
+  epochs: 80
+  batch_size: 64
+  learning_rate: 0.0005
+  weight_decay: 0.001
+  patience: 15
+  train_ratio: 0.7
+  val_ratio: 0.15
+  test_ratio: 0.15
+  save_path: "checkpoints/best_model.pth"
+
+alert:
+  fatigue_frames: 45
+  sound_alert: true
+  visual_alert: true
+
+visualization:
+  show_landmarks: true
+  show_features: true
+  show_head_pose: true
+  show_alert: true
+  font_scale: 0.6

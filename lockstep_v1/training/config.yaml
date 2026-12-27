@@ -1,0 +1,69 @@
+# configs/config.yaml
+# 驾驶员疲劳检测系统配置文件
+
+# 摄像头设置
+camera:
+  device_id: 0
+  width: 640
+  height: 480
+  fps: 30
+
+# MediaPipe 设置
+mediapipe:
+  max_num_faces: 1
+  refine_landmarks: true
+  min_detection_confidence: 0.5
+  min_tracking_confidence: 0.5
+
+# 特征计算阈值
+features:
+  ear_threshold: 0.25
+  ear_consec_frames: 3
+  mar_threshold: 0.6
+  mar_consec_frames: 15
+  perclos_window: 60
+  perclos_threshold: 0.35
+  pitch_threshold: 15.0
+  yaw_threshold: 30.0
+  roll_threshold: 20.0
+
+# 时序建模
+sequence:
+  window_size: 30
+  step_size: 15
+  feature_dim: 10          # ★ 修复: 8→10（8基础特征 + perclos_cont/ear_mean_roll/ear_std_roll 3个滑窗特征，dataset实际输出10列）
+
+# LSTM 模型
+model:
+  input_size: 10           # ★ 修复: 8→10（必须与 feature_dim 和 dataset 输出列数一致）
+  hidden_size: 64
+  num_layers: 2
+  num_classes: 4           # 0=清醒 1=轻度疲劳 2=重度/严重疲劳 3=打哈欠
+  dropout: 0.6
+  bidirectional: true
+
+# 训练设置
+training:
+  epochs: 80
+  batch_size: 64
+  learning_rate: 0.0005
+  weight_decay: 0.001
+  patience: 15
+  train_ratio: 0.7
+  val_ratio: 0.15
+  test_ratio: 0.15
+  save_path: "checkpoints/best_model.pth"
+
+# 报警设置
+alert:
+  fatigue_frames: 45
+  sound_alert: true
+  visual_alert: true
+
+# 可视化
+visualization:
+  show_landmarks: true
+  show_features: true
+  show_head_pose: true
+  show_alert: true
+  font_scale: 0.6

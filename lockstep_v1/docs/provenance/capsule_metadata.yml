@@ -1,0 +1,19 @@
+metadata_version: 1
+name: Driver Fatigue State Recognition Based on Facial Landmark and Temporal Feature
+  Fusion for Intelligent Transportation Systems
+description: |-
+  This capsule implements a four-class driver fatigue detection system based on facial video analysis and AttentionLSTM.
+
+  The pipeline uses MediaPipe Face Mesh to extract 468 facial landmarks and derives ten interpretable fatigue-related features: EAR, MAR, continuous PERCLOS, rolling eye-closure statistics, head pose angles, eye-closed state, and mouth-open state.
+
+  A sliding temporal window is processed by an AttentionLSTM classifier to predict awake, mild fatigue, severe fatigue, and yawning behavior. The capsule includes the pretrained model, feature dataset, LOPO validation code, and reproducible result outputs.
+tags:
+- driver-fatigue-detection
+- facial-landmarks
+- MediaPipe
+- attention-lstm
+- computer-vision
+authors:
+- name: Linxi Shi
+  affiliations:
+  - name: Xi’an University of Technology

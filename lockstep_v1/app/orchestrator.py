@@ -6,6 +6,9 @@ Importing the core is done through _core (path shim). Hardware specifics
 (camera, BLE, GPIO, TTS/STT) are injected / left as TODOs so this file imports
 and its logic is unit-testable without a car.
 
+Wire the ONNX face model with `_core.build_classifier()`; the behaviour model
+ONNX (when trained) is passed as `behaviour_onnx`.
+
 Data flow per tick:
     camera frame ─► LockStepPipeline.on_frame ─┐
     BLE packet  ─► LockStepPipeline.on_imu_packet
@@ -19,7 +22,7 @@ from __future__ import annotations
 
 from typing import Callable, Optional
 
-import _core  # noqa: F401  (adds ../claude's_plan to sys.path)
+import _core  # noqa: F401  (adds ../core to sys.path; see app/_core.py)
 from pipeline import LockStepPipeline
 from sanity_gate import SanityGate
 from steering_activity import SteeringActivity

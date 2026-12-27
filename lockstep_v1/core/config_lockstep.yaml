@@ -1,0 +1,19 @@
+# Thresholds in one place. The code ships with the same defaults in dataclasses;
+# load this file and pass values in if you want to tune without editing code.
+steering:
+  move_deg: 1.5              # smallest wheel movement that counts as a correction  (TUNE ON REAL DRIVES)
+  big_deg: 8.0
+  accel_gain: 0.02
+  bump_g: 0.35
+  moving_vib_g: 0.010        # vibration level meaning "car is moving" (calibrate)
+vision:
+  closed_frac: 0.55          # eye closed if EAR < 0.55 * this driver's open EAR
+gate:
+  speed_min_kph: 60
+  quiet_suspicious_s: 20
+  quiet_corroborate_s: 10
+  closure_suspicious_s: 0.8
+  closure_critical_s: 1.5
+  response_window_s: 6
+  escalate_after_s: 10
+  max_asks_per_hour: 6
