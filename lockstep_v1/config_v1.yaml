@@ -1,0 +1,28 @@
+# lockstep_v1/config_v1.yaml
+# Thresholds for the v1 AI/additive layer. The core keeps its own
+# config_lockstep.yaml; these sit on top of it.
+
+turn_intent:
+  deviate_deg: 12.0       # wheel must move this far from neutral  (TUNE ON REAL DRIVES)
+  rate_dps: 25.0          # ...while turning at least this fast
+  dwell_s: 0.35           # ...sustained for this long
+  min_speed_kph: 25.0     # only while driving (GPS gate)
+  cooldown_s: 8.0
+  rearm_deg: 6.0
+  invert_sign: false      # flip if left/right come out reversed at install
+
+fusion:
+  hard_alarm_closed_s: 1.5   # deterministic tripwire, must match sanity_gate
+  lstm_weight: 0.45
+  behaviour_weight: 1.0
+  quiet_weight: 0.35
+  nud_soft: 0.35
+  warn_soft: 0.80
+
+behaviour_model:
+  onnx_path: null            # set to a trained .onnx when available
+  window_s: 60.0
+
+voice:
+  min_gap_s: 1.5             # spacing between spoken lines
+  avoid_repeat: true         # vary phrasing to avoid habituation
